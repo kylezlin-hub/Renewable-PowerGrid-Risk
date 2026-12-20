@@ -6,7 +6,7 @@ dispatchable fleet, used as the operational feasibility threshold
 in the ramping risk analysis.
 
 The benchmark accounts for real-world constraints:
-- Not all units are online at any given hour
+- Not all units are online at any given hour - assumptions applied (Lew et al. 2013)
 - Online units have limited headroom (already partially loaded)
 - Start-up times limit offline unit contributions within 1 hour
 
