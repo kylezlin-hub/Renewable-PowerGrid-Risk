@@ -15,7 +15,8 @@ df = df[df['datetime'].dt.year == 2025].copy()
 THRESHOLD = 23250  # estimated fleet flexibility benchmark (MW/hr)
 
 # Build solar x wind grid (1.0 to 2.0 in 0.1 steps for both)
-solar_range = np.arange(1.0, 2.55, 0.1)
+# Zoom out the solar multiplier range to capture extreme scenarios
+solar_range = np.arange(1.0, 3, 0.1)
 wind_range = np.arange(1.0, 2.05, 0.1)
 
 results = []
