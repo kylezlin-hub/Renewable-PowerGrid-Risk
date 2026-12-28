@@ -55,23 +55,15 @@ for idx, (date, ax, color) in enumerate(zip(selected_dates, axes, colors)):
     # Hour of day for x-axis
     hour_of_day = day_data['datetime'].dt.hour
     
-    # Create dual y-axes
-    ax2 = ax.twinx()
-    
-    # Plot Load and Net Load on left axis
+    # Plot Load and Net Load
     ax.plot(hour_of_day, day_data['ERCOT.LOAD'].values, 'o-', 
             linewidth=2.5, markersize=4, label='Load', color=color, alpha=0.8)
     ax.plot(hour_of_day, day_data['NET_LOAD'].values, 's--', 
             linewidth=2.5, markersize=4, label='Net Load', color=color, alpha=0.4)
     
-    # Plot RTM Price on right axis
-    ax2.plot(hour_of_day, day_data['RTM_PRICE_NORTH'].values, '^-', 
-            linewidth=2.5, markersize=5, label='RTM Price', color='darkred', alpha=0.6)
-    
     # Find peaks
     load_peak_idx = day_data['ERCOT.LOAD'].idxmax()
     netload_peak_idx = day_data['NET_LOAD'].idxmax()
-    price_peak_idx = day_data['RTM_PRICE_NORTH'].idxmax()
     
     load_peak_hour = day_data.loc[load_peak_idx, 'datetime'].hour
     load_peak_value = day_data.loc[load_peak_idx, 'ERCOT.LOAD']
@@ -79,40 +71,31 @@ for idx, (date, ax, color) in enumerate(zip(selected_dates, axes, colors)):
     netload_peak_hour = day_data.loc[netload_peak_idx, 'datetime'].hour
     netload_peak_value = day_data.loc[netload_peak_idx, 'NET_LOAD']
     
-    price_peak_hour = day_data.loc[price_peak_idx, 'datetime'].hour
-    price_peak_value = day_data.loc[price_peak_idx, 'RTM_PRICE_NORTH']
-    
     # Mark peaks
     ax.plot(netload_peak_hour, netload_peak_value, marker='*', markersize=25, 
             color='red', markeredgecolor='darkred', markeredgewidth=1.5, zorder=5)
     ax.plot(load_peak_hour, load_peak_value, marker='D', markersize=12, 
             color='blue', markeredgecolor='darkblue', markeredgewidth=1.5, zorder=5)
-    ax2.plot(price_peak_hour, price_peak_value, marker='P', markersize=14, 
-            color='darkred', markeredgecolor='black', markeredgewidth=1.5, zorder=5)
     
     # Formatting
     ax.set_xlim(-0.5, 23.5)
     ax.set_xlabel('Hour of Day', fontsize=10)
     ax.set_ylabel('Power (MW)', fontsize=10, color='black')
-    ax2.set_ylabel('Real-Time Price ($/MWh)', fontsize=10, color='darkred')
     ax.set_title(f'{date}', fontsize=11, fontweight='bold')
     ax.grid(True, alpha=0.3, linestyle=':')
     ax.set_xticks(range(0, 24, 2))
     
-    # Color the y-axes
+    # Color the y-axis
     ax.tick_params(axis='y', labelcolor='black')
-    ax2.tick_params(axis='y', labelcolor='darkred')
     
     # Combine legends
     lines1, labels1 = ax.get_legend_handles_labels()
-    lines2, labels2 = ax2.get_legend_handles_labels()
-    ax.legend(lines1 + lines2, labels1 + labels2, loc='upper left', fontsize=9, framealpha=0.95)
+    ax.legend(lines1, labels1, loc='upper left', fontsize=9, framealpha=0.95)
     
     # Add peak information
-    price_at_netload_peak = day_data.loc[netload_peak_idx, 'RTM_PRICE_NORTH']
-    info_text = f'Net Load Peak: {price_at_netload_peak:.1f} $/MWh\n'
-    info_text += f'Price Peak: {price_peak_value:.1f} $/MWh\n'
-    info_text += f'Hour Offset: {abs(netload_peak_hour - price_peak_hour)}h'
+    info_text = f'Net Load Peak: {netload_peak_value:.0f} MW @ {netload_peak_hour:02d}:00\n'
+    info_text += f'Load Peak: {load_peak_value:.0f} MW @ {load_peak_hour:02d}:00\n'
+    info_text += f'Reduction: {netload_peak_value - load_peak_value:.0f} MW'
     
     ax.text(0.98, 0.95, info_text, 
             transform=ax.transAxes, fontsize=8, 
@@ -121,61 +104,39 @@ for idx, (date, ax, color) in enumerate(zip(selected_dates, axes, colors)):
 
 plt.tight_layout()
 plt.savefig('figures/netload_load_price_comparison.png', dpi=300, bbox_inches='tight')
-print("[OK] Plot saved to figures/netload_load_price_comparison.png")
+print("[OK] Plot saved to figures/netload_load_price_comparison.png (Load & Net Load only, no price curve)")
 
 # Print detailed analysis
 print("\n" + "="*110)
-print("NET LOAD, LOAD, AND REAL-TIME PRICE ANALYSIS - 7 SELECTED DAYS")
+print("NET LOAD vs LOAD PEAK COMPARISON - 7 SELECTED DAYS")
 print("="*110)
-print(f"{'Date':<15} {'Net Load Peak':<20} {'Price at NL Peak':<20} {'Price Peak':<18} {'NL-Price Corr':<15}")
+print(f"{'Date':<15} {'Load Peak':<18} {'Net Load Peak':<20} {'Reduction':<15} {'Hour Diff':<12}")
 print("-"*110)
 
 for date in selected_dates:
     day_data = df[df['date'] == date]
     
+    load_peak_idx = day_data['ERCOT.LOAD'].idxmax()
     netload_peak_idx = day_data['NET_LOAD'].idxmax()
-    price_peak_idx = day_data['RTM_PRICE_NORTH'].idxmax()
+    
+    load_peak_time = day_data.loc[load_peak_idx, 'datetime']
+    load_peak_value = day_data.loc[load_peak_idx, 'ERCOT.LOAD']
+    load_peak_hour = load_peak_time.hour
     
     netload_peak_time = day_data.loc[netload_peak_idx, 'datetime']
     netload_peak_value = day_data.loc[netload_peak_idx, 'NET_LOAD']
     netload_peak_hour = netload_peak_time.hour
     
-    price_at_netload_peak = day_data.loc[netload_peak_idx, 'RTM_PRICE_NORTH']
-    price_peak_value = day_data.loc[price_peak_idx, 'RTM_PRICE_NORTH']
+    diff = netload_peak_value - load_peak_value
+    hour_diff = abs(netload_peak_hour - load_peak_hour)
     
-    # Correlation within the day
-    day_corr = day_data['NET_LOAD'].corr(day_data['RTM_PRICE_NORTH'])
-    
-    print(f"{str(date):<15} {netload_peak_value:>8.0f} MW @ {netload_peak_hour:02d}:00  "
-          f"{price_at_netload_peak:>8.1f} $/MWh      {price_peak_value:>8.1f} $/MWh      "
-          f"{day_corr:>6.3f}")
+    print(f"{str(date):<15} {load_peak_value:>8.0f} MW @ {load_peak_hour:02d}:00  "
+          f"{netload_peak_value:>8.0f} MW @ {netload_peak_hour:02d}:00  "
+          f"{diff:>8.0f} MW      {hour_diff:>2d} hours")
 
 print("="*110)
-
-print("\nKey Findings:")
+print("\nKey Insights:")
 print("  STAR   = Net Load Peak hour")
 print("  DIAMOND = Load Peak hour")
-print("  PENTAGON = Real-Time Market Price Peak hour")
-print("\nInsights:")
-print("  - Positive correlation (0.8+) suggests net load is a strong price driver")
-print("  - Price peak often occurs at or near net load peak")
-print("  - Higher renewable penetration (summer) = more price volatility")
-print("  - Negative net load reduction during load peak = lower prices at that hour")
-
-# Global statistics
-print("\n" + "="*110)
-print("GLOBAL CORRELATION ANALYSIS")
-print("="*110)
-print(f"Overall Net Load vs RTM Price Correlation: {df['NET_LOAD'].corr(df['RTM_PRICE_NORTH']):.4f}")
-
-# Summer vs Winter comparison
-df['month'] = df['datetime'].dt.month
-summer_data = df[(df['month'] >= 6) & (df['month'] <= 9)]
-winter_data = df[(df['month'] >= 12) | (df['month'] <= 3)]
-
-print(f"\nSummer (Jun-Sep) NL-Price Correlation: {summer_data['NET_LOAD'].corr(summer_data['RTM_PRICE_NORTH']):.4f}")
-print(f"Winter (Dec-Mar) NL-Price Correlation: {winter_data['NET_LOAD'].corr(winter_data['RTM_PRICE_NORTH']):.4f}")
-
-print(f"\nAverage RTM Price Statistics:")
-print(f"  Winter: ${winter_data['RTM_PRICE_NORTH'].mean():.2f}/MWh (std: ${winter_data['RTM_PRICE_NORTH'].std():.2f})")
-print(f"  Summer: ${summer_data['RTM_PRICE_NORTH'].mean():.2f}/MWh (std: ${summer_data['RTM_PRICE_NORTH'].std():.2f})")
+print("  -> Negative difference means net load peak is LOWER than load peak")
+print("     (more renewable generation available when load peaks)")
